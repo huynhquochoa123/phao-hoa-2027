@@ -488,7 +488,7 @@ async function toggleSound(){
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
       master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
       for(const track of tracks){
-        track.bytes.then(data=>audio.decodeAudioData(data)).then(buffer=>{
+        track.ready=track.bytes.then(data=>audio.decodeAudioData(data)).then(buffer=>{
           track.buffer=buffer;
           update();
         }).catch(()=>toast('Không tải được âm thanh. Hãy tải lại trang để thử lại.'));
@@ -501,7 +501,7 @@ async function toggleSound(){
     q('#sound span').textContent=audible?'Tắt âm thanh':'Bật âm thanh';
     if(audible){
       update();
-      if(phase==='waiting'){
+      if(phase==='waiting'&&!preview.disabled){
         noise('tick');
         if(midnight-Date.now()-offset>14000)toast('Đếm 10 giây cuối · Nhạc vang lên lúc 00:00');
       }
@@ -590,6 +590,8 @@ function update(){
     displayed=seconds;
     if(phase==='waiting'){
       preview.hidden=left<=60000;
+      // Wake the output clock after a long silence before scheduling “mười”.
+      if(seconds===12)noise('tick',.001);
       if(left<=60000)message.textContent='Cùng đếm ngược lúc 23:59:50';
       q('#hours').textContent=pad(Math.floor(seconds/3600));
       q('#minutes').textContent=pad(Math.floor(seconds/60)%60);
@@ -640,14 +642,21 @@ function setPaused(value){
   q('#motion path').setAttribute('d',paused?'M7 5 18 12 7 19Z':'M8 5v14m8-14v14');
   update();play();
 }
-preview.addEventListener('click',()=>{
+preview.addEventListener('click',async()=>{
   const left=midnight-Date.now()-offset;
   if(demo)demo=null;
   else if(left>60000||left<=0){
+    toast('');
     if(!audio)toggleSound();
+    if(!tracks[0].buffer){
+      preview.disabled=true;
+      q('#preview span').textContent='Đang tải…';
+      await Promise.race([tracks[0].ready,new Promise(resolve=>setTimeout(resolve,4000))]);
+      preview.disabled=false;
+      if(left>0&&midnight-Date.now()-offset<=60000)return;
+    }
     // Let the audio output warm up before the first spoken number.
     demo={before:left>0,at:performance.now()+countdownMs+220};
-    toast('');
   }
   update();
 });
