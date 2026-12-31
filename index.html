@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060c21">
+  <meta name="description" content="Cùng đếm ngược phút cuối năm 2026 và chạm vào bầu trời để bắn pháo hoa lúc 0 giờ ngày 01/01/2027 theo giờ Việt Nam.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cùng đón 2027 · Pháo hoa giao thừa">
+  <meta property="og:description" content="Hẹn nhau lúc 23:59 ngày 31/12. Cùng đếm ngược theo giờ Việt Nam, ngắm pháo hoa và chúc nhau một năm mới an lành.">
+  <meta property="og:image" content="https://huynhquochoa123.github.io/phao-hoa-2027/giao-thua.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pháo hoa rực sáng quanh số 2027 trên sông đêm">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23071230'/%3E%3Cpath fill='%23ffd68a' d='M16 1L19 13 30 16 19 19 16 31 13 19 2 16 13 13Z'/%3E%3C/svg%3E">
+  <title>Cùng đón 2027 · Pháo hoa giao thừa</title>
+  <style>
+    :root{color-scheme:dark;--gold:#ffda92;--cream:#fff4db;--side:clamp(16px,4vw,82px)}
+    *{box-sizing:border-box}
+    body{margin:0;font:400 16px/1.45 "Segoe UI",Arial,sans-serif;background:#04091e;color:var(--cream)}
+    main{position:relative;isolation:isolate;width:100%;height:100vh;height:100dvh;min-height:320px;overflow:hidden;background:linear-gradient(#050923,#171e46 50%,#081029 84%);user-select:none;-webkit-user-select:none}
+    button{cursor:pointer;touch-action:manipulation;appearance:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:10px;min-width:44px;min-height:44px;padding:0;border:1px solid #fff0cc59;border-radius:100px;background:#0a132c99;color:inherit;font:inherit;transition:background .2s,border-color .2s,filter .2s}
+    button:focus-visible{outline:3px solid #fff4bd;outline-offset:4px}
+    button:hover{border-color:var(--cream);background:#253258b8}
+    [hidden]{display:none!important}
+    svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+    #sky{position:absolute;inset:0;display:block;width:100%;height:100%;background:transparent;border:none;border-radius:0;outline-offset:-6px;-webkit-tap-highlight-color:transparent;cursor:crosshair}
+    canvas{display:block;width:100%;height:100%;pointer-events:none}
+    header{position:absolute;inset:max(18px,env(safe-area-inset-top),3.7vh) max(var(--side),env(safe-area-inset-right)) auto max(var(--side),env(safe-area-inset-left));display:flex;align-items:center;gap:12px;pointer-events:none}
+    header button{pointer-events:auto;font-weight:500;font-size:14px}
+    .clock{display:flex;align-items:center;gap:12px;margin-right:auto;font-size:clamp(14px,1.1vw,18px);font-variant-numeric:tabular-nums;text-shadow:0 1px 5px #010519}
+    .clock:before{content:"";width:7px;height:7px;border-radius:50%;background:#ffdf91;box-shadow:0 0 12px 2px #ffae46aa}
+    .clock time{font-weight:600;letter-spacing:.055em}
+    .clock span{color:#e4e6f4;border-left:1px solid #ffffff50;padding-left:12px;line-height:1.15}
+    #share{padding:0 17px}
+    #share svg{width:18px}
+    h1,.timer,.foot,.hint,#toast{position:absolute;left:0;right:0;margin:0;text-align:center;pointer-events:none;text-shadow:0 2px 6px #030816,0 1px 14px #030816}
+    h1{top:15.5%;display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.9vw,30px);translate:0 -50%;text-transform:uppercase;letter-spacing:.3em;font-size:clamp(14px,min(2vw,3vh),32px);line-height:1.3;font-weight:500}
+    h1 span{padding-left:.3em}
+    h1 i{width:min(9vw,120px);height:1px;background:linear-gradient(to right,transparent,#ffd288);position:relative}
+    h1 i:last-child{transform:rotate(180deg)}
+    h1 i:after{content:"";position:absolute;right:-2px;top:-3px;background:var(--gold);width:7px;height:7px;rotate:45deg;box-shadow:0 0 14px #f57e2c}
+    .timer{top:56%;display:flex;translate:0 -50%;align-items:flex-start;justify-content:center;gap:.39em;color:#ffefcd;font-size:clamp(38px,min(5.15vw,8.3vh),90px);line-height:1}
+    .timer div{min-width:1.45em}
+    .timer strong{font-weight:350;font-variant-numeric:tabular-nums;letter-spacing:.025em;display:block}
+    .timer span{display:block;text-transform:uppercase;letter-spacing:.28em;color:#ffdea6;font-size:clamp(10px,.87vw,16px);font-weight:600;line-height:1.45;margin:.8em 0 0 .28em}
+    .timer i{color:#fac882;font:400 .65em/1.32 Georgia,serif}
+    #count{position:absolute;left:0;right:0;text-align:center;translate:0 -50%;font-size:clamp(12px,1.1vw,18px);text-transform:uppercase;letter-spacing:.32em;pointer-events:none;text-shadow:0 1px 8px #000}
+    .foot{bottom:max(5.5vh,calc(22px + env(safe-area-inset-bottom)));display:grid;justify-items:center;gap:clamp(14px,2.4vh,30px)}
+    .actions{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.1vw,20px)}
+    .actions button{height:clamp(48px,6.65vh,64px);padding:0 clamp(20px,2.35vw,38px);font-size:clamp(15px,1.2vw,20px);font-weight:600;pointer-events:auto}
+    .actions #sound{background:linear-gradient(112deg,#ffedbe,#ffc071);color:#32220d;box-shadow:0 5px 30px #fc84332b,inset 0 1px #fff3c9;border:none}
+    #sound:hover{filter:brightness(1.09)}
+    #sound[aria-pressed=false] .on,#sound[aria-pressed=true] .off{display:none}
+    #message{margin:0 12px;font-size:clamp(14px,1.24vw,22px);font-weight:500;letter-spacing:.015em;line-height:1.4;text-wrap:balance}
+    #toast{top:calc(8vh + 38px);left:50%;right:auto;translate:-50% 0;width:max-content;max-width:90%;padding:10px 20px;font-size:15px;background:#0e1c38f7;border:1px solid #ffe4bb63;border-radius:12px;z-index:2;user-select:text;pointer-events:auto;overflow-wrap:anywhere}
+    #toast:empty{display:none}
+    .sr{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    @media(max-width:640px){
+      header{gap:9px}
+      .clock{display:grid;grid-template-columns:8px 1fr;gap:0 8px;font-size:15px}
+      .clock span{font-size:12px;grid-column:2;padding:0;border:0}
+      #share{padding:0}
+      #share span{display:none}
+      h1{top:20%;font-size:clamp(12px,3.54vw,19px);letter-spacing:.19em}
+      .timer{font-size:clamp(34px,10.6vw,58px);gap:.26em;top:54.5%}
+      .timer span{font-size:11px}
+      .foot{bottom:max(6vh,calc(20px + env(safe-area-inset-bottom)));gap:20px}
+      .actions button{font-size:14px;gap:8px;padding:0 16px}
+      .actions svg{width:19px}
+    }
+    @media(max-width:355px){
+      .actions button{font-size:13px;padding:0 12px;gap:6px}
+      .actions{gap:8px}
+      #message{font-size:13px}
+    }
+    @media(max-height:620px) and (max-width:640px){
+      h1{top:18%}.foot{bottom:max(12px,env(safe-area-inset-bottom));gap:10px}.actions button{height:44px}
+      .timer{top:56%;font-size:clamp(28px,6.9vh,42px)}
+      .timer span{margin-top:5px}
+      header{top:max(8px,env(safe-area-inset-top))}
+    }
+    @media(max-height:520px) and (orientation:landscape){
+      header{top:6px;gap:6px}
+      .clock{display:flex;font-size:13px}
+      .clock span,#share span{display:none}
+      #share{padding:0}
+      h1{top:10%;font-size:clamp(11px,3.6vh,16px);letter-spacing:.15em}
+      h1 i{width:4vw}
+      .timer{top:55%;font-size:7.8vh}
+      .timer span{font-size:10px;margin-top:3px}
+      #count{font-size:11px}
+      .foot{bottom:max(9px,env(safe-area-inset-bottom));gap:7px}
+      .actions button{height:44px;font-size:14px;padding:0 19px}
+      #message{font-size:13px}
+    }
+    @media(prefers-reduced-motion:reduce){button{transition:none}}
+  </style>
+</head>
+<body>
+  <main>
+    <button id="sky" type="button" aria-label="Bắn pháo hoa trên bầu trời"><canvas aria-hidden="true"></canvas></button>
+    <header>
+      <div class="clock"><time id="clock">--:--:--</time><span>Giờ Việt Nam</span></div>
+      <button id="motion" type="button" aria-label="Tạm dừng hiệu ứng" title="Tạm dừng hiệu ứng">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14" stroke-width="3.3"/></svg>
+      </button>
+      <button id="share" type="button" aria-label="Chia sẻ">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg><span>Chia sẻ</span>
+      </button>
+    </header>
+    <h1><i></i><span id="title">Cùng đón năm mới</span><b class="sr">2027</b><i></i></h1>
+    <div class="timer" role="timer" aria-label="Thời gian còn lại đến năm mới">
+      <div><strong id="hours">00</strong><span>Giờ</span></div><i aria-hidden="true">:</i>
+      <div><strong id="minutes">00</strong><span>Phút</span></div><i aria-hidden="true">:</i>
+      <div><strong id="seconds">00</strong><span>Giây</span></div>
+    </div>
+    <div id="count" role="timer" hidden><span class="sr"></span>Giây</div>
+    <div class="foot">
+      <p id="message">Pháo hoa lúc 00:00 · 01.01.2027</p>
+      <div class="actions">
+        <button id="sound" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+          <span>Bật âm thanh</span>
+        </button>
+        <button id="preview" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1.5-.86l13 8a1 1 0 0 1 0 1.72l-13 8A1 1 0 0 1 6 20Z"/></svg>
+          <span>Xem thử</span>
+        </button>
+      </div>
+    </div>
+    <div id="toast" role="status"></div>
+    <div id="announce" class="sr" role="status"></div>
+  </main>
+  <noscript>Vui lòng bật JavaScript để xem đồng hồ và pháo hoa giao thừa.</noscript>
+  <script src="fireworks.js"></script>
+</body>
+</html>
