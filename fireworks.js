@@ -412,8 +412,49 @@ function render(seconds,ms){
   ctx.restore();river();
 }
 
-const voiceFile=fetch('happy-new-year.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+// The first downbeat after the spoken introduction must land at midnight.
+const downbeat=27.290;
+const audioFile=path=>fetch(path).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+const voiceFile=audioFile('happy-new-year.wav'),songFile=audioFile('giao-thua.mp3');
 let audio,master,grain,voice,greeting,audible=false,lastWish=-Infinity;
+let song,source,sourceStart=0;
+function stopSong(){
+  if(!source)return;
+  source.onended=null;
+  source.stop();
+  source=null;
+}
+function syncSong(ms){
+  if(!audible||!song||audio.state!=='running'||document.hidden)return;
+  const until=ms/1000-downbeat;
+  // Browsers can throttle the audio clock after a long silent wait.
+  if(until>(paused?1.35:.35)||until<=-song.duration)return;
+  // Map the wall clock to the audio currently reaching the speakers.
+  const stamp=audio.getOutputTimestamp?.();
+  const now=audio.currentTime;
+  const heard=stamp?.performanceTime>0
+    ?stamp.contextTime+(performance.now()-stamp.performanceTime)/1000
+    :now-(audio.outputLatency||0)-(audio.baseLatency||0);
+  const start=min(now,heard)+until;
+  if(source&&abs(start-sourceStart)<.08)return;
+  stopSong();
+  const when=max(start,now+.018),skip=when-start;
+  if(skip>=song.duration)return;
+  greeting?.stop();
+  sourceStart=start;
+  const gain=audio.createGain();
+  gain.gain.setValueAtTime(0,when);
+  gain.gain.linearRampToValueAtTime(1.9,when+.035);
+  gain.gain.setTargetAtTime(0,max(when+.035,start+song.duration-.55),.14);
+  source=audio.createBufferSource();
+  source.buffer=song;
+  source.connect(gain).connect(master);
+  source.onended=()=>{
+    source=null;
+    if(phase==='party')sayHappyNewYear();
+  };
+  source.start(when,skip);
+}
 function noise(type,amount=1){
   if(!audible||!audio||audio.state!=='running'||document.hidden)return;
   const pulse=(time,duration,hz,level,filter)=>{
@@ -428,6 +469,7 @@ function noise(type,amount=1){
     source.start(time,Math.random()*.42,duration);
   };
   const now=audio.currentTime;
+  if(source&&now>=sourceStart)amount*=type==='tick' ? .08 : .18;
   if(now-lastWish<1.6)amount*=.31;
   if(type==='rise')pulse(now,.69,740,.126,'bandpass');
   if(type==='tick')pulse(now,.16,591,.68,'lowpass');
@@ -462,6 +504,11 @@ async function toggleSound(){
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
       master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
       voice=voiceFile.then(data=>data&&audio.decodeAudioData(data)).catch(()=>null);
+      songFile.then(data=>data&&audio.decodeAudioData(data)).then(buffer=>{
+        song=buffer;
+        if(!song)throw Error('Missing MP3');
+        update();
+      }).catch(()=>toast('Không tải được nhạc. Hãy tải lại trang để thử lại.'));
     }
     if(!audible)await audio.resume();
     audible=!audible;
@@ -469,9 +516,12 @@ async function toggleSound(){
     sound.setAttribute('aria-pressed',String(audible));
     q('#sound span').textContent=audible?'Tắt âm thanh':'Bật âm thanh';
     if(audible){
-      if(phase==='party')sayHappyNewYear();
-      else noise('tick');
+      update();
+      if(phase==='party'&&!demo&&Date.now()+offset-midnight>33000)sayHappyNewYear();
+      else if(!source)noise('tick');
+      if(phase==='waiting')toast('Nhạc sẽ tự phát khi còn 27 giây');
     }else{
+      stopSong();
       if(greeting)greeting.stop();
       window.speechSynthesis?.cancel();
     }
@@ -517,6 +567,10 @@ async function keepScreenOn(on){
   }catch{lock=null}
 }
 function switchScene(name,ms){
+  if(changedDemo!==!!demo||name==='waiting'){
+    stopSong();
+    greeting?.stop();
+  }
   phase=name;changedDemo=!!demo;displayed=-1;
   frame.dataset.phase=phase;
   frame.dataset.mode=demo?'preview':'live';
@@ -534,23 +588,24 @@ function switchScene(name,ms){
   typeLayout();shells.length=0;
   if(phase==='party'){
     if(paused||ms < -1800)opening();else finale();
-    if(ms > -3200)sayHappyNewYear();
+    if(!song&&ms > -3200)sayHappyNewYear();
     if(paused)noise('bang');
   }
 }
 function update(){
   if(!w||document.hidden)return;
   const now=Date.now()+offset,left=midnight-now,perf=performance.now();
-  if(demo&&((demo.before&&left<=60000)||perf>=demo.at+12000))demo=null;
+  if(demo&&((demo.before&&left<=60000)||perf>=demo.at+36000))demo=null;
   const ms=demo?demo.at-perf:left;
   const name=ms<=0?'party':ms<=60000?'countdown':'waiting';
   const seconds=max(0,Math.ceil(ms/1000));
   if(clockSecond!==Math.floor(now/1000)){
     clockSecond=Math.floor(now/1000);
     q('#clock').textContent=vietnam.format(now);
-    keepScreenOn(left<=60000&&left>-30000);
+    keepScreenOn(left<=60000&&left>-36000);
   }
   if(name!==phase||changedDemo!==!!demo)switchScene(name,ms);
+  syncSong(ms-(performance.now()-perf));
   if(displayed!==seconds){
     displayed=seconds;
     if(phase==='waiting'){
@@ -559,6 +614,7 @@ function update(){
       q('#seconds').textContent=pad(seconds%60);
     }else if(phase==='countdown'){
       q('#count span').textContent=seconds+' ';
+      if(seconds===30)noise('tick',.62);
       if(seconds<=10){noise('tick');q('#announce').textContent=String(seconds)}
     }
   }
@@ -634,7 +690,8 @@ sound.addEventListener('click',toggleSound);
 reduced.addEventListener('change',()=>setPaused(reduced.matches));
 document.addEventListener('visibilitychange',()=>{
   if(audio&&audible)master.gain.setTargetAtTime(document.hidden?0:.76,audio.currentTime,.025);
-  if(document.hidden){keepScreenOn(false);return}
+  if(document.hidden){stopSong();keepScreenOn(false);return}
+  if(audible&&audio.state!=='running')audio.resume().then(update).catch(()=>toast('Chạm nút âm thanh để nghe nhạc.'));
   clockSecond=-1;update();play();syncTime();
 });
 window.addEventListener('pageshow',()=>{update();play();syncTime()});
